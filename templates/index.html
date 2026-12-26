@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Heart Disease Risk Prediction</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <!-- Navigation Bar -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="{{ url_for('index') }}" class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572" />
+            <path d="M3 12h4l2 -3l4 6l2 -3h6" />
+          </svg>
+        </span>
+        <span>CardioScope ML</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#overview">Overview</a>
+        <a href="#prediction-form">Assessment Form</a>
+        <a href="#model-performance">Model Performance</a>
+        <a href="#disclaimer">Disclaimer</a>
+        <a href="#prediction-form" class="nav-cta">Start Prediction</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- Global Error / Status Banner -->
+    {% if global_error %}
+    <div class="container">
+      <div class="alert alert-error" role="alert">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="12" />
+          <line x1="12" y1="16" x2="12.01" y2="16" />
+        </svg>
+        <div>
+          <strong>Action needed:</strong> {{ global_error }}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Hero Section -->
+    <section class="hero" id="overview">
+      <div class="container hero-grid">
+        <div>
+          <div class="pill-badge">
+            <span class="pill-dot" aria-hidden="true"></span>
+            Machine Learning Risk Screening • Educational Tool
+          </div>
+          <h1>Heart Disease <span>Risk Prediction</span></h1>
+          <p class="hero-subtitle">
+            Enter 11 routine clinical and exercise-ECG parameters to generate an
+            evidence-based heart disease risk estimate powered by a trained Scikit-learn
+            pipeline using the Kaggle Heart Failure Prediction dataset.
+          </p>
+          <div class="hero-actions">
+            <a href="#prediction-form" class="btn btn-primary">
+              Start Prediction
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="5" y1="12" x2="19" y2="12" />
+                <polyline points="12 5 19 12 12 19" />
+              </svg>
+            </a>
+            <a href="#model-performance" class="btn btn-secondary">
+              View Model Performance
+            </a>
+          </div>
+
+          {% if metrics %}
+          <div class="hero-trust-row">
+            <div class="trust-item">
+              <span class="trust-value">{{ metrics.dataset_summary.total_records }}</span>
+              <span class="trust-label">Training + Test Records</span>
+            </div>
+            <div class="trust-item">
+              <span class="trust-value">{{ '%.1f'|format(metrics.best_model_metrics.accuracy * 100) }}%</span>
+              <span class="trust-label">Test Set Accuracy</span>
+            </div>
+            <div class="trust-item">
+              <span class="trust-value">{{ '%.1f'|format(metrics.best_model_metrics.f1_score * 100) }}%</span>
+              <span class="trust-label">Test Set F1-Score</span>
+            </div>
+            <div class="trust-item">
+              <span class="trust-value">{{ '%.1f'|format(metrics.best_model_metrics.recall * 100) }}%</span>
+              <span class="trust-label">Test Set Recall</span>
+            </div>
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- Medical-Themed Visual Card -->
+        <div class="hero-visual">
+          <div class="hero-card">
+            <div class="hero-card-header">
+              <div class="hero-card-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0d9488" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+                </svg>
+                Cardiovascular Signal Profile
+              </div>
+              <span class="hero-card-tag">
+                {% if metrics %}{{ metrics.selected_model }}{% else %}ML Pipeline{% endif %}
+              </span>
+            </div>
+
+            <div class="ecg-frame" aria-hidden="true">
+              <svg viewBox="0 0 480 120" width="100%" height="110" fill="none">
+                <!-- Subtle grid -->
+                <path d="M0 30H480M0 60H480M0 90H480M60 0V120M120 0V120M180 0V120M240 0V120M300 0V120M360 0V120M420 0V120" stroke="#cce5f0" stroke-width="1" />
+                <!-- Static faint baseline -->
+                <path d="M0 68 L62 68 L74 56 L86 68 L112 68 L124 80 L138 18 L154 102 L166 68 L196 68 C206 50 222 50 232 68 L282 68 L294 56 L306 68 L332 68 L344 80 L358 18 L374 102 L386 68 L416 68 C426 50 442 50 452 68 L480 68" stroke="#99d5d0" stroke-width="2" />
+                <!-- Animated ECG trace -->
+                <path class="ecg-line" d="M0 68 L62 68 L74 56 L86 68 L112 68 L124 80 L138 18 L154 102 L166 68 L196 68 C206 50 222 50 232 68 L282 68 L294 56 L306 68 L332 68 L344 80 L358 18 L374 102 L386 68 L416 68 C426 50 442 50 452 68 L480 68" stroke="url(#ecgGrad)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+                <defs>
+                  <linearGradient id="ecgGrad" x1="0" y1="0" x2="480" y2="0" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#0b63b8" />
+                    <stop offset="100%" stop-color="#0d9488" />
+                  </linearGradient>
+                </defs>
+              </svg>
+            </div>
+
+            <div class="hero-mini-metrics">
+              <div class="mini-stat">
+                <div class="mini-stat-label">Input Parameters</div>
+                <div class="mini-stat-value accent-blue">11 Clinical Features</div>
+              </div>
+              <div class="mini-stat">
+                <div class="mini-stat-label">Validation Split</div>
+                <div class="mini-stat-value accent-teal">
+                  {% if metrics %}{{ metrics.train_samples }} / {{ metrics.test_samples }} (80/20){% else %}80 / 20 Stratified{% endif %}
+                </div>
+              </div>
+              <div class="mini-stat">
+                <div class="mini-stat-label">Models Compared</div>
+                <div class="mini-stat-value">LogReg &amp; Random Forest</div>
+              </div>
+              <div class="mini-stat">
+                <div class="mini-stat-label">ROC-AUC Score</div>
+                <div class="mini-stat-value accent-blue">
+                  {% if metrics %}{{ '%.1f'|format(metrics.best_model_metrics.roc_auc * 100) }}%{% else %}—{% endif %}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Patient Information Form Section -->
+    <section class="section" id="prediction-form">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow">Patient Risk Assessment</span>
+          <h2>Enter Patient Clinical Information</h2>
+          <p>
+            Fill out every field accurately using recent clinical measurements. Inputs
+            are validated and processed through the exact same preprocessing pipeline
+            used during model training.
+          </p>
+        </div>
+
+        <form class="form-card" action="{{ url_for('predict') }}" method="POST" id="patientForm" novalidate>
+          <div class="form-toolbar">
+            <div>
+              <div class="form-toolbar-title">Clinical Assessment Form</div>
+              <div class="form-toolbar-sub">All 11 fields are required for prediction.</div>
+            </div>
+            <div class="sample-actions">
+              <button type="button" class="sample-btn" id="loadLowSample">Load Low-Risk Example</button>
+              <button type="button" class="sample-btn" id="loadHighSample">Load High-Risk Example</button>
+            </div>
+          </div>
+
+          <!-- Group 1: Demographics & Symptoms -->
+          <div class="form-group-heading">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg>
+            Demographics &amp; Chest Pain Profile
+          </div>
+          <div class="form-grid">
+            <div class="field {% if field_errors.get('Age') %}has-error{% endif %}">
+              <label for="Age">Age <span class="unit-tag">years</span></label>
+              <input
+                type="number"
+                id="Age"
+                name="Age"
+                min="18"
+                max="120"
+                step="1"
+                required
+                placeholder="e.g., 54"
+                value="{{ form_data.get('Age', '') }}"
+              />
+              <span class="field-hint">Valid range: 18–120 years</span>
+              {% if field_errors.get('Age') %}<span class="field-error">{{ field_errors['Age'] }}</span>{% endif %}
+            </div>
+
+            <div class="field {% if field_errors.get('Sex') %}has-error{% endif %}">
+              <label for="Sex">Sex</label>
+              <select id="Sex" name="Sex" required>
+                <option value="" disabled {% if not form_data.get('Sex') %}selected{% endif %}>Select sex...</option>
+                {% for val, label in field_options['Sex'] %}
+                <option value="{{ val }}" {% if form_data.get('Sex') == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+              <span class="field-hint">Biological sex recorded in dataset</span>
+              {% if field_errors.get('Sex') %}<span class="field-error">{{ field_errors['Sex'] }}</span>{% endif %}
+            </div>
+
+            <div class="field {% if field_errors.get('ChestPainType') %}has-error{% endif %}">
+              <label for="ChestPainType">Chest Pain Type</label>
+              <select id="ChestPainType" name="ChestPainType" required>
+                <option value="" disabled {% if not form_data.get('ChestPainType') %}selected{% endif %}>Select chest pain type...</option>
+                {% for val, label in field_options['ChestPainType'] %}
+                <option value="{{ val }}" {% if form_data.get('ChestPainType') == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+              <span class="field-hint">TA, ATA, NAP, or Asymptomatic (ASY)</span>
+              {% if field_errors.get('ChestPainType') %}<span class="field-error">{{ field_errors['ChestPainType'] }}</span>{% endif %}
+            </div>
+          </div>
+
+          <!-- Group 2: Resting Vitals & Labs -->
+          <div class="form-group-heading">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+            </svg>
+            Resting Vitals &amp; Blood Measurements
+          </div>
+          <div class="form-grid">
+            <div class="field {% if field_errors.get('RestingBP') %}has-error{% endif %}">
+              <label for="RestingBP">Resting Blood Pressure <span class="unit-tag">mm Hg</span></label>
+              <input
+                type="number"
+                id="RestingBP"
+                name="RestingBP"
+                min="50"
+                max="250"
+                step="1"
+                required
+                placeholder="e.g., 130"
+                value="{{ form_data.get('RestingBP', '') }}"
+              />
+              <span class="field-hint">Valid range: 50–250 mm Hg</span>
+              {% if field_errors.get('RestingBP') %}<span class="field-error">{{ field_errors['RestingBP'] }}</span>{% endif %}
+            </div>
+
+            <div class="field {% if field_errors.get('Cholesterol') %}has-error{% endif %}">
+              <label for="Cholesterol">Serum Cholesterol <span class="unit-tag">mg/dL</span></label>
+              <input
+                type="number"
+                id="Cholesterol"
+                name="Cholesterol"
+                min="50"
+                max="650"
+                step="1"
+                required
+                placeholder="e.g., 220"
+                value="{{ form_data.get('Cholesterol', '') }}"
+              />
+              <span class="field-hint">Valid range: 50–650 mg/dL</span>
+              {% if field_errors.get('Cholesterol') %}<span class="field-error">{{ field_errors['Cholesterol'] }}</span>{% endif %}
+            </div>
+
+            <div class="field {% if field_errors.get('FastingBS') %}has-error{% endif %}">
+              <label for="FastingBS">Fasting Blood Sugar</label>
+              <select id="FastingBS" name="FastingBS" required>
+                <option value="" disabled {% if form_data.get('FastingBS', '') == '' %}selected{% endif %}>Select glucose range...</option>
+                {% for val, label in field_options['FastingBS'] %}
+                <option value="{{ val }}" {% if form_data.get('FastingBS', '') == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+              <span class="field-hint">Threshold: greater than 120 mg/dL</span>
+              {% if field_errors.get('FastingBS') %}<span class="field-error">{{ field_errors['FastingBS'] }}</span>{% endif %}
+            </div>
+
+            <div class="field {% if field_errors.get('RestingECG') %}has-error{% endif %}">
+              <label for="RestingECG">Resting ECG</label>
+              <select id="RestingECG" name="RestingECG" required>
+                <option value="" disabled {% if not form_data.get('RestingECG') %}selected{% endif %}>Select ECG result...</option>
+                {% for val, label in field_options['RestingECG'] %}
+                <option value="{{ val }}" {% if form_data.get('RestingECG') == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+              <span class="field-hint">Resting electrocardiogram finding</span>
+              {% if field_errors.get('RestingECG') %}<span class="field-error">{{ field_errors['RestingECG'] }}</span>{% endif %}
+            </div>
+          </div>
+
+          <!-- Group 3: Exercise Stress & ECG Indicators -->
+          <div class="form-group-heading">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+            </svg>
+            Exercise Stress &amp; ST-Segment Indicators
+          </div>
+          <div class="form-grid">
+            <div class="field {% if field_errors.get('MaxHR') %}has-error{% endif %}">
+              <label for="MaxHR">Maximum Heart Rate <span class="unit-tag">bpm</span></label>
+              <input
+                type="number"
+                id="MaxHR"
+                name="MaxHR"
+                min="50"
+                max="230"
+                step="1"
+                required
+                placeholder="e.g., 150"
+                value="{{ form_data.get('MaxHR', '') }}"
+              />
+              <span class="field-hint">Valid range: 50–230 beats per minute</span>
+              {% if field_errors.get('MaxHR') %}<span class="field-error">{{ field_errors['MaxHR'] }}</span>{% endif %}
+            </div>
+
+            <div class="field {% if field_errors.get('ExerciseAngina') %}has-error{% endif %}">
+              <label for="ExerciseAngina">Exercise-Induced Angina</label>
+              <select id="ExerciseAngina" name="ExerciseAngina" required>
+                <option value="" disabled {% if not form_data.get('ExerciseAngina') %}selected{% endif %}>Select option...</option>
+                {% for val, label in field_options['ExerciseAngina'] %}
+                <option value="{{ val }}" {% if form_data.get('ExerciseAngina') == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+              <span class="field-hint">Chest pain triggered during exercise</span>
+              {% if field_errors.get('ExerciseAngina') %}<span class="field-error">{{ field_errors['ExerciseAngina'] }}</span>{% endif %}
+            </div>
+
+            <div class="field {% if field_errors.get('Oldpeak') %}has-error{% endif %}">
+              <label for="Oldpeak">Oldpeak (ST Depression) <span class="unit-tag">mm</span></label>
+              <input
+                type="number"
+                id="Oldpeak"
+                name="Oldpeak"
+                min="-3.0"
+                max="7.0"
+                step="0.1"
+                required
+                placeholder="e.g., 1.2"
+                value="{{ form_data.get('Oldpeak', '') }}"
+              />
+              <span class="field-hint">Valid range: -3.0 to 7.0 (decimals allowed)</span>
+              {% if field_errors.get('Oldpeak') %}<span class="field-error">{{ field_errors['Oldpeak'] }}</span>{% endif %}
+            </div>
+
+            <div class="field {% if field_errors.get('ST_Slope') %}has-error{% endif %}">
+              <label for="ST_Slope">ST Slope</label>
+              <select id="ST_Slope" name="ST_Slope" required>
+                <option value="" disabled {% if not form_data.get('ST_Slope') %}selected{% endif %}>Select ST slope...</option>
+                {% for val, label in field_options['ST_Slope'] %}
+                <option value="{{ val }}" {% if form_data.get('ST_Slope') == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+              <span class="field-hint">Slope of peak exercise ST segment</span>
+              {% if field_errors.get('ST_Slope') %}<span class="field-error">{{ field_errors['ST_Slope'] }}</span>{% endif %}
+            </div>
+          </div>
+
+          <div class="form-submit-row">
+            <span class="form-privacy-note">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0d9488" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              </svg>
+              Runs 100% locally — no patient data is stored or sent to external servers.
+            </span>
+            <div class="submit-buttons">
+              <button type="reset" class="btn btn-ghost" id="resetBtn">Clear Form</button>
+              <button type="submit" class="btn btn-primary" {% if not metrics %}disabled{% endif %}>
+                Predict Risk
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Model Performance Section -->
+    {% if metrics %}
+    {% set bm = metrics.best_model_metrics %}
+    {% set cm = bm.confusion_matrix %}
+    {% set total_cm = cm.tn + cm.fp + cm.fn + cm.tp %}
+    <section class="section section-soft" id="model-performance">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow">Verified Evaluation Metrics</span>
+          <h2>Model Performance on Test Dataset</h2>
+          <p>
+            Every metric below is computed directly on the held-out stratified test set
+            ({{ metrics.test_samples }} unseen patient records) after training and comparing
+            Logistic Regression and Random Forest pipelines.
+          </p>
+        </div>
+
+        <div class="selected-model-banner">
+          <div>
+            <div class="winner-label">Selected Production Model</div>
+            <div class="winner-name">{{ metrics.selected_model }}</div>
+            <div class="winner-reason">{{ metrics.selection_criterion }}</div>
+          </div>
+          <div class="dataset-chip-group">
+            <span class="dataset-chip">{{ metrics.dataset_summary.total_records }} Total Rows</span>
+            <span class="dataset-chip">{{ metrics.train_samples }} Train / {{ metrics.test_samples }} Test</span>
+            <span class="dataset-chip">Zero-Imputed BP: {{ metrics.dataset_summary.zero_resting_bp_imputed }}, Chol: {{ metrics.dataset_summary.zero_cholesterol_imputed }}</span>
+          </div>
+        </div>
+
+        <!-- KPI Metric Cards -->
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-label">Accuracy</div>
+            <div class="metric-value">{{ '%.2f'|format(bm.accuracy * 100) }}%</div>
+            <div class="metric-bar-track"><div class="metric-bar-fill" style="width: {{ '%.1f'|format(bm.accuracy * 100) }}%;"></div></div>
+            <div class="metric-sub">Correct predictions overall</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Precision</div>
+            <div class="metric-value">{{ '%.2f'|format(bm.precision * 100) }}%</div>
+            <div class="metric-bar-track"><div class="metric-bar-fill" style="width: {{ '%.1f'|format(bm.precision * 100) }}%;"></div></div>
+            <div class="metric-sub">True positives among positive alerts</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Recall (Sensitivity)</div>
+            <div class="metric-value">{{ '%.2f'|format(bm.recall * 100) }}%</div>
+            <div class="metric-bar-track"><div class="metric-bar-fill" style="width: {{ '%.1f'|format(bm.recall * 100) }}%;"></div></div>
+            <div class="metric-sub">Actual cases correctly detected</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">F1-Score</div>
+            <div class="metric-value">{{ '%.2f'|format(bm.f1_score * 100) }}%</div>
+            <div class="metric-bar-track"><div class="metric-bar-fill" style="width: {{ '%.1f'|format(bm.f1_score * 100) }}%;"></div></div>
+            <div class="metric-sub">Harmonic mean of precision &amp; recall</div>
+          </div>
+        </div>
+
+        <!-- Confusion Matrix & Top Features -->
+        <div class="perf-details-grid">
+          <div class="panel-card">
+            <div class="panel-title">Confusion Matrix (Test Set, n = {{ total_cm }})</div>
+            <div class="panel-sub">Comparison between actual labels and {{ metrics.selected_model }} predictions.</div>
+
+            <div class="cm-wrapper" role="table" aria-label="Confusion Matrix">
+              <div></div>
+              <div class="cm-axis-top">Predicted: No Disease (0)</div>
+              <div class="cm-axis-top">Predicted: Heart Disease (1)</div>
+
+              <div class="cm-axis-side">Actual:<br />No Disease (0)</div>
+              <div class="cm-cell tn">
+                <div class="cm-count">{{ cm.tn }}</div>
+                <div class="cm-tag">True Negative</div>
+                <div class="cm-pct">{{ '%.1f'|format((cm.tn / total_cm) * 100) }}% of test set</div>
+              </div>
+              <div class="cm-cell fp">
+                <div class="cm-count">{{ cm.fp }}</div>
+                <div class="cm-tag">False Positive</div>
+                <div class="cm-pct">{{ '%.1f'|format((cm.fp / total_cm) * 100) }}% of test set</div>
+              </div>
+
+              <div class="cm-axis-side">Actual:<br />Heart Disease (1)</div>
+              <div class="cm-cell fn">
+                <div class="cm-count">{{ cm.fn }}</div>
+                <div class="cm-tag">False Negative</div>
+                <div class="cm-pct">{{ '%.1f'|format((cm.fn / total_cm) * 100) }}% of test set</div>
+              </div>
+              <div class="cm-cell tp">
+                <div class="cm-count">{{ cm.tp }}</div>
+                <div class="cm-tag">True Positive</div>
+                <div class="cm-pct">{{ '%.1f'|format((cm.tp / total_cm) * 100) }}% of test set</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-title">Top Influential Features</div>
+            <div class="panel-sub">
+              {% if metrics.top_features and metrics.top_features[0].type == 'coefficient' %}
+                Largest standardized logistic regression coefficients (positive raises risk, negative lowers risk).
+              {% else %}
+                Highest Random Forest feature importances learned from the training split.
+              {% endif %}
+            </div>
+            {% if metrics.top_features %}
+            {% set max_mag = metrics.top_features[0].score | abs %}
+            <div class="driver-list">
+              {% for item in metrics.top_features %}
+              {% set bar_pct = ((item.score | abs) / max_mag * 100) if max_mag > 0 else 0 %}
+              <div class="driver-row">
+                <span class="driver-name">{{ feature_display_names.get(item.feature, item.feature) }}</span>
+                <span class="driver-score">
+                  {% if item.type == 'coefficient' %}
+                    {% if item.score > 0 %}+{% endif %}{{ '%.3f'|format(item.score) }}
+                  {% else %}
+                    {{ '%.1f'|format(item.score * 100) }}%
+                  {% endif %}
+                </span>
+                <div class="driver-track">
+                  <div class="driver-fill" style="width: {{ '%.1f'|format(bar_pct) }}%; {% if item.type == 'coefficient' and item.score > 0 %}background: linear-gradient(90deg, #f43f5e 0%, #be123c 100%);{% endif %}"></div>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Model Comparison Table -->
+        <div class="panel-card">
+          <div class="panel-title">Model Comparison Summary</div>
+          <div class="panel-sub">Both candidate models used identical preprocessing and the same stratified train/test split.</div>
+          <div class="table-scroll">
+            <table class="comparison-table">
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th>Accuracy</th>
+                  <th>Precision</th>
+                  <th>Recall</th>
+                  <th>F1-Score</th>
+                  <th>ROC-AUC</th>
+                  <th>5-Fold CV F1</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for model in metrics.model_comparison %}
+                <tr class="{% if model.name == metrics.selected_model %}is-winner{% endif %}">
+                  <td>
+                    <strong>{{ model.name }}</strong>
+                    {% if model.name == metrics.selected_model %}
+                    <span class="badge-winner">Selected</span>
+                    {% endif %}
+                  </td>
+                  <td>{{ '%.2f'|format(model.accuracy * 100) }}%</td>
+                  <td>{{ '%.2f'|format(model.precision * 100) }}%</td>
+                  <td>{{ '%.2f'|format(model.recall * 100) }}%</td>
+                  <td><strong>{{ '%.2f'|format(model.f1_score * 100) }}%</strong></td>
+                  <td>{{ '%.2f'|format(model.roc_auc * 100) }}%</td>
+                  <td>{{ '%.2f'|format(model.cv_f1_mean * 100) }}% ± {{ '%.2f'|format(model.cv_f1_std * 100) }}%</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+    {% endif %}
+
+    <!-- Separate Educational Disclaimer Section -->
+    <section class="section" id="disclaimer">
+      <div class="container">
+        <div class="disclaimer-card">
+          <div class="disclaimer-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="16" x2="12" y2="12" />
+              <line x1="12" y1="8" x2="12.01" y2="8" />
+            </svg>
+          </div>
+          <div>
+            <h3>Educational Estimate — Not a Medical Diagnosis</h3>
+            <p>
+              This Heart Disease Risk Prediction application is an <strong>educational machine
+              learning project</strong> built to demonstrate end-to-end data preprocessing,
+              classification modeling, and full-stack Flask deployment.
+            </p>
+            <p>
+              Its predictions are statistical estimates learned from historical records in the
+              Kaggle Heart Failure Prediction dataset and <strong>must not be used as a medical
+              diagnosis, clinical decision tool, or substitute for professional medical advice</strong>.
+              If you have concerns about heart health or experience symptoms such as chest pain,
+              shortness of breath, or dizziness, please consult a qualified healthcare provider
+              or seek emergency care immediately.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>Heart Disease Risk Prediction • Python, Flask &amp; Scikit-learn</span>
+      <span>
+        {% if metrics %}
+        Trained on heart.csv ({{ metrics.dataset_summary.total_records }} records) • Updated {{ metrics.trained_at_utc }}
+        {% else %}
+        Run <code>python train_model.py</code> to generate the trained model
+        {% endif %}
+      </span>
+    </div>
+  </footer>
+
+  <!-- Lightweight Vanilla JS for Sample Fill & Gentle Client-Side Checks -->
+  <script>
+    (function () {
+      const form = document.getElementById("patientForm");
+      if (!form) return;
+
+      const lowRiskSample = {
+        Age: "40",
+        Sex: "M",
+        ChestPainType: "ATA",
+        RestingBP: "122",
+        Cholesterol: "192",
+        FastingBS: "0",
+        RestingECG: "Normal",
+        MaxHR: "174",
+        ExerciseAngina: "N",
+        Oldpeak: "0.0",
+        ST_Slope: "Up",
+      };
+
+      const highRiskSample = {
+        Age: "61",
+        Sex: "M",
+        ChestPainType: "ASY",
+        RestingBP: "148",
+        Cholesterol: "268",
+        FastingBS: "1",
+        RestingECG: "ST",
+        MaxHR: "112",
+        ExerciseAngina: "Y",
+        Oldpeak: "2.4",
+        ST_Slope: "Flat",
+      };
+
+      function fillSample(sample) {
+        Object.keys(sample).forEach((key) => {
+          const el = document.getElementById(key);
+          if (el) {
+            el.value = sample[key];
+            el.closest(".field")?.classList.remove("has-error");
+          }
+        });
+      }
+
+      document.getElementById("loadLowSample")?.addEventListener("click", () => fillSample(lowRiskSample));
+      document.getElementById("loadHighSample")?.addEventListener("click", () => fillSample(highRiskSample));
+
+      document.getElementById("resetBtn")?.addEventListener("click", () => {
+        document.querySelectorAll(".field.has-error").forEach((f) => f.classList.remove("has-error"));
+        document.querySelectorAll(".field-error").forEach((e) => e.remove());
+      });
+
+      // Clear inline error styling as user fixes values
+      form.querySelectorAll("input, select").forEach((el) => {
+        el.addEventListener("input", () => {
+          el.closest(".field")?.classList.remove("has-error");
+        });
+        el.addEventListener("change", () => {
+          el.closest(".field")?.classList.remove("has-error");
+        });
+      });
+
+      // Smoothly scroll back to form after server-side validation error
+      {% if scroll_to_form %}
+      document.getElementById("prediction-form")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      {% endif %}
+    })();
+  </script>
+</body>
+</html>

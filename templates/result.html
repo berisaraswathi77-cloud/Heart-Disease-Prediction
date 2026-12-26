@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prediction Result — Heart Disease Risk Prediction</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <!-- Navigation Bar -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="{{ url_for('index') }}" class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572" />
+            <path d="M3 12h4l2 -3l4 6l2 -3h6" />
+          </svg>
+        </span>
+        <span>CardioScope ML</span>
+      </a>
+      <nav class="nav-links" aria-label="Result Navigation">
+        <a href="{{ url_for('index') }}">Home</a>
+        <a href="#patient-summary">Patient Summary</a>
+        <a href="#model-performance">Model Performance</a>
+        <a href="#disclaimer">Disclaimer</a>
+        <a href="{{ url_for('index') }}#prediction-form" class="nav-cta">New Prediction</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="section">
+      <div class="container">
+        <!-- Top Action Bar -->
+        <div class="result-topbar no-print">
+          <a href="{{ url_for('index') }}#prediction-form" class="btn btn-secondary btn-sm">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="19" y1="12" x2="5" y2="12" />
+              <polyline points="12 19 5 12 12 5" />
+            </svg>
+            Assess Another Patient
+          </a>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="window.print()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 6 2 18 2 18 9" />
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+              <rect x="6" y="14" width="12" height="8" />
+            </svg>
+            Print Summary
+          </button>
+        </div>
+
+        <!-- Primary Result Dashboard Card -->
+        <div class="result-hero-card risk-{{ prediction.risk_css }}">
+          <div>
+            <div class="result-status-pill">
+              {% if prediction.predicted_class == 1 %}
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                <line x1="12" y1="9" x2="12" y2="13" />
+                <line x1="12" y1="17" x2="12.01" y2="17" />
+              </svg>
+              {% else %}
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                <polyline points="22 4 12 14.01 9 11.01" />
+              </svg>
+              {% endif %}
+              {{ prediction.class_badge }}
+            </div>
+
+            <h1 class="result-title">{{ prediction.class_title }}</h1>
+            <div class="result-tier-line">{{ prediction.risk_tier }} • Model Confidence: {{ '%.1f'|format(prediction.confidence) }}%</div>
+            <p class="result-interpretation">{{ prediction.interpretation }}</p>
+
+            <!-- Dual Probability Breakdown -->
+            <div class="prob-breakdown">
+              <div class="prob-labels">
+                <span style="color: var(--teal-dark);">No Heart Disease (0): {{ '%.1f'|format(prediction.prob_no_disease) }}%</span>
+                <span style="color: #be123c;">Heart Disease (1): {{ '%.1f'|format(prediction.prob_heart_disease) }}%</span>
+              </div>
+              <div class="prob-bar-dual" role="img" aria-label="Probability split between no heart disease and heart disease">
+                <div class="prob-seg-no" style="width: {{ prediction.prob_no_disease }}%;"></div>
+                <div class="prob-seg-yes" style="width: {{ prediction.prob_heart_disease }}%;"></div>
+              </div>
+              <div class="prob-meta">
+                <span>Model used: <strong>{{ metrics.selected_model }}</strong></span>
+                <span>Decision threshold: 50.0%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Circular Probability Gauge -->
+          <div class="gauge-box">
+            <div class="gauge-center-wrap">
+              <svg class="gauge-svg" viewBox="0 0 188 188" aria-hidden="true">
+                <circle class="gauge-ring-bg" cx="94" cy="94" r="76"></circle>
+                <circle
+                  class="gauge-ring-fill"
+                  id="gaugeArc"
+                  cx="94"
+                  cy="94"
+                  r="76"
+                  stroke-dasharray="{{ prediction.gauge_circumference }}"
+                  stroke-dashoffset="{{ prediction.gauge_offset }}"
+                ></circle>
+              </svg>
+              <div class="gauge-readout">
+                <div class="gauge-pct">{{ '%.1f'|format(prediction.prob_heart_disease) }}%</div>
+                <div class="gauge-caption">Estimated Risk</div>
+              </div>
+            </div>
+            <div class="gauge-sub">Probability of Class 1 (Heart Disease)</div>
+          </div>
+        </div>
+
+        <!-- Patient Input Summary -->
+        <div class="panel-card" id="patient-summary">
+          <div class="panel-title">Patient Input Summary</div>
+          <div class="panel-sub">Values submitted and preprocessed through the saved Joblib pipeline.</div>
+          <div class="summary-grid">
+            {% for item in summary_items %}
+            <div class="summary-item">
+              <div class="summary-item-label">{{ item.label }}</div>
+              <div class="summary-item-value">
+                {{ item.value }}{% if item.unit %} <span>{{ item.unit }}</span>{% endif %}
+              </div>
+              <div class="summary-item-note">{{ item.note }}</div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Model Performance Section -->
+    {% if metrics %}
+    {% set bm = metrics.best_model_metrics %}
+    {% set cm = bm.confusion_matrix %}
+    {% set total_cm = cm.tn + cm.fp + cm.fn + cm.tp %}
+    <section class="section section-soft" id="model-performance">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow">Model Reliability</span>
+          <h2>{{ metrics.selected_model }} Test Performance</h2>
+          <p>
+            Evaluation results computed on the held-out stratified test set ({{ metrics.test_samples }} records)
+            from <code>dataset/heart.csv</code>.
+          </p>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-label">Accuracy</div>
+            <div class="metric-value">{{ '%.2f'|format(bm.accuracy * 100) }}%</div>
+            <div class="metric-bar-track"><div class="metric-bar-fill" style="width: {{ '%.1f'|format(bm.accuracy * 100) }}%;"></div></div>
+            <div class="metric-sub">Overall test accuracy</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Precision</div>
+            <div class="metric-value">{{ '%.2f'|format(bm.precision * 100) }}%</div>
+            <div class="metric-bar-track"><div class="metric-bar-fill" style="width: {{ '%.1f'|format(bm.precision * 100) }}%;"></div></div>
+            <div class="metric-sub">Positive predictive value</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Recall</div>
+            <div class="metric-value">{{ '%.2f'|format(bm.recall * 100) }}%</div>
+            <div class="metric-bar-track"><div class="metric-bar-fill" style="width: {{ '%.1f'|format(bm.recall * 100) }}%;"></div></div>
+            <div class="metric-sub">True positive sensitivity</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">F1-Score</div>
+            <div class="metric-value">{{ '%.2f'|format(bm.f1_score * 100) }}%</div>
+            <div class="metric-bar-track"><div class="metric-bar-fill" style="width: {{ '%.1f'|format(bm.f1_score * 100) }}%;"></div></div>
+            <div class="metric-sub">Balanced precision &amp; recall</div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-title">Confusion Matrix (Test Set, n = {{ total_cm }})</div>
+          <div class="panel-sub">Shows how well the saved model separated positive and negative cases during testing.</div>
+          <div class="cm-wrapper" role="table" aria-label="Confusion Matrix">
+            <div></div>
+            <div class="cm-axis-top">Predicted: No Disease (0)</div>
+            <div class="cm-axis-top">Predicted: Heart Disease (1)</div>
+
+            <div class="cm-axis-side">Actual:<br />No Disease (0)</div>
+            <div class="cm-cell tn">
+              <div class="cm-count">{{ cm.tn }}</div>
+              <div class="cm-tag">True Negative</div>
+              <div class="cm-pct">{{ '%.1f'|format((cm.tn / total_cm) * 100) }}%</div>
+            </div>
+            <div class="cm-cell fp">
+              <div class="cm-count">{{ cm.fp }}</div>
+              <div class="cm-tag">False Positive</div>
+              <div class="cm-pct">{{ '%.1f'|format((cm.fp / total_cm) * 100) }}%</div>
+            </div>
+
+            <div class="cm-axis-side">Actual:<br />Heart Disease (1)</div>
+            <div class="cm-cell fn">
+              <div class="cm-count">{{ cm.fn }}</div>
+              <div class="cm-tag">False Negative</div>
+              <div class="cm-pct">{{ '%.1f'|format((cm.fn / total_cm) * 100) }}%</div>
+            </div>
+            <div class="cm-cell tp">
+              <div class="cm-count">{{ cm.tp }}</div>
+              <div class="cm-tag">True Positive</div>
+              <div class="cm-pct">{{ '%.1f'|format((cm.tp / total_cm) * 100) }}%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    {% endif %}
+
+    <!-- Separate Educational Disclaimer Section -->
+    <section class="section" id="disclaimer">
+      <div class="container">
+        <div class="disclaimer-card">
+          <div class="disclaimer-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="16" x2="12" y2="12" />
+              <line x1="12" y1="8" x2="12.01" y2="8" />
+            </svg>
+          </div>
+          <div>
+            <h3>Educational Machine Learning Estimate — Not a Medical Diagnosis</h3>
+            <p>
+              This prediction is an <strong>educational estimate generated by a machine learning
+              model</strong> trained on historical data from the Kaggle Heart Failure Prediction
+              dataset. It is <strong>not a medical diagnosis</strong> and does not account for full
+              clinical history, imaging, genetics, or physician judgment.
+            </p>
+            <p>
+              Always consult a licensed physician or cardiologist for diagnosis, screening, or
+              treatment decisions. If you are experiencing acute chest pain or emergency symptoms,
+              seek immediate medical care.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>Heart Disease Risk Prediction • Python, Flask &amp; Scikit-learn</span>
+      <span>Model: {{ metrics.selected_model }} • ROC-AUC: {{ '%.2f'|format(metrics.best_model_metrics.roc_auc * 100) }}%</span>
+    </div>
+  </footer>
+</body>
+</html>
